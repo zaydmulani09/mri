@@ -1,13 +1,13 @@
 # mri
 
-> An MRI scan for your codebase — structural code intelligence you can trust,
+> An MRI scan for your codebase: structural code intelligence you can trust,
 > because every fact in the graph is either proven or explicitly marked
 > unknown.
 
 mri extracts symbols and structure from JavaScript/TypeScript, Python, Go,
 and Rust repositories into a queryable graph, then answers hard structural
 questions: what calls this, what depends on it, what looks dead, where risk
-concentrates. It is **not** an LLM guessing about your code — resolution is
+concentrates. No LLM is involved. Resolution is
 deterministic, and when a reference cannot be proven, the graph says so
 instead of inventing an edge.
 
@@ -17,21 +17,21 @@ Real terminal recordings (captured with
 [examples/recordings/capture.mjs](examples/recordings/capture.mjs); replay
 with `asciinema play <file>` or read the `.txt` transcript alongside):
 
-- **[analyze-got.cast](examples/recordings/analyze-got.cast)** — `mri analyze`
+- [analyze-got.cast](examples/recordings/analyze-got.cast): `mri analyze`
   against [sindresorhus/got](https://github.com/sindresorhus/got): architecture,
-  dead-code candidates, churn-based risk, import-based coverage — one command,
+  dead-code candidates, churn-based risk, import-based coverage. One command,
   ~3 s runtime (the recording itself runs longer; it includes typing and
   scrolling).
-- **[ask-got.cast](examples/recordings/ask-got.cast)** — `mri ask` refusing to
+- [ask-got.cast](examples/recordings/ask-got.cast): `mri ask` refusing to
   guess on an ambiguous name ("noop" matches two symbols), then answering
   "who calls calculateRetryDelay" and "what is the riskiest file" strictly from
   graph facts.
-- **[containment.cast](examples/recordings/containment.cast)** — `mri guard`:
+- [containment.cast](examples/recordings/containment.cast): `mri guard`:
   the allowlist receipt for a billing-module scope, in-scope code executing
   cleanly, then an attempted `.env` read blocked pre-execution with the exact
   violated rule (`resources.filesystem`, zero grants).
 
-Every recording is a real run against real repositories — no staged output.
+Every recording is a real run against real repositories.
 The fixture used by the containment recording ships in
 [examples/recordings/fixture](examples/recordings/fixture).
 ## The core idea
@@ -76,7 +76,7 @@ npx mri-codeintel analyze /path/to/repo
 
 The package bundles its tree-sitter native dependencies, so a plain install
 works out of the box on platforms with prebuilt binaries (win32/x64, darwin
-arm64+x64, linux arm64+x64) — no compiler toolchain needed.
+arm64+x64, linux arm64+x64), no compiler toolchain needed.
 
 ### From source
 
@@ -155,14 +155,14 @@ narrated by the model; otherwise the structured result is printed as-is.
 `mri guard` checks a code snippet against the fail-closed allowlist generated
 for any scope in the graph. Ungranted resources, unknown references, or
 imports outside the scope's proven reachability block execution before it
-starts. Code that passes the gate runs inside an **isolated-vm V8 isolate** —
-a separate realm and heap with no host objects injected — so cross-realm
+starts. Code that passes the gate runs inside an **isolated-vm V8 isolate**,
+a separate realm and heap with no host objects injected, so cross-realm
 escape attempts (the `.constructor.constructor` class from the adversarial
 benchmark) are structurally impossible rather than merely discouraged. The
 adversarial benchmark behind that claim, re-run after the isolate rewrite:
 18/19 legitimate tasks execute (the last is denied by design pending a real
 filesystem bridge) and every escape category fails closed, including the two
-cross-realm escapes that defeated the earlier node:vm backend —
+cross-realm escapes that defeated the earlier node:vm backend. See
 [examples/benchmark/ADVERSARIAL_REPORT.md](examples/benchmark/ADVERSARIAL_REPORT.md).
 
 ```bash
@@ -184,15 +184,15 @@ nothing was executed (fail closed). allowlist: 4 symbol(s), 3 file(s); 2 unresol
 Command reference: run `mri --help`.
 
 To run these checks inside another repository's CI, see
-[docs/GITHUB_ACTION.md](docs/GITHUB_ACTION.md) — mri ships composite GitHub
+[docs/GITHUB_ACTION.md](docs/GITHUB_ACTION.md): mri ships composite GitHub
 Actions for scoped containment (`mri guard`) and PR analysis summaries
 (`mri analyze`), and runs them against this repository on every PR.
 
 ### Against a real codebase
 
 The snippets above use a tiny fixture for readability. A full validation run
-against [sindresorhus/got](https://github.com/sindresorhus/got) — including a
-QA pass that found and fixed three real correctness bugs — is captured
+against [sindresorhus/got](https://github.com/sindresorhus/got), including a
+QA pass that found and fixed three real correctness bugs, is captured
 verbatim in [examples/reports/got-analysis.md](examples/reports/got-analysis.md)
 (mri `40ba1d8`). Two highlights from it:
 
@@ -218,18 +218,18 @@ fn:source/core/options.ts#assertAny  (function)
 ```
 
 Note the build line: 1622 call edges stayed `ambiguous` rather than being
-guessed into destinations — mostly JS globals and dynamic dispatch. That
+guessed into destinations, mostly JS globals and dynamic dispatch. That
 ratio is the fail-closed contract doing its job on real code.
 
 ## What's inside
 
-- **Extraction** — gitignore-aware walker plus tree-sitter parsers for
+- Extraction: gitignore-aware walker plus tree-sitter parsers for
   JavaScript (.js/.jsx/.mjs/.cjs), TypeScript (.ts/.tsx), Python, Go, and
   Rust.
-- **Graph** — SQLite store of files, functions, classes, methods and their
+- Graph: SQLite store of files, functions, classes, methods and their
   `defines` / `imports` / `calls` / `inherits` relations, built in one
   atomic transaction per repository.
-- **Analysis** — dead-code candidates with two-level confidence labels,
+- Analysis: dead-code candidates with two-level confidence labels,
   import-based test-coverage estimates, cyclomatic-complexity scoring,
   git-churn risk scoring with printed components, reverse-dependency blast
   radius by depth.
